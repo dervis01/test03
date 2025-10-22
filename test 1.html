@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Turske Serije</title>
+  <style>
+    body {
+      background-color: #111;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background-color: #000;
+      color: #ffcc00;
+      text-align: center;
+      padding: 20px;
+      font-size: 24px;
+      letter-spacing: 1px;
+    }
+
+    .grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .item {
+      width: 180px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .item img {
+      width: 100%;
+      height: 250px;
+      object-fit: cover;
+      border-radius: 10px;
+      box-shadow: 0 0 10px #000;
+      transition: transform 0.3s;
+    }
+
+    .item img:hover {
+      transform: scale(1.05);
+    }
+
+    .back, .pagination button {
+      color: #ffcc00;
+      background: #222;
+      border: 1px solid #ffcc00;
+      padding: 6px 12px;
+      margin: 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .pagination {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .episode-btn {
+      background: #222;
+      border: 1px solid #ffcc00;
+      color: #ffcc00;
+      padding: 8px 14px;
+      margin: 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .episode-btn:hover {
+      background: #ffcc00;
+      color: #000;
+    }
+
+    .video-container {
+      position: relative;
+      width: 90%;
+      max-width: 800px;
+      margin: 20px auto;
+    }
+
+    video {
+      width: 100%;
+      border-radius: 10px;
+      box-shadow: 0 0 20px #000;
+    }
+
+    .logo {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 100px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #fullscreenBtn {
+      background: #222;
+      border: 1px solid #ffcc00;
+      color: #ffcc00;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    #fullscreenBtn:hover {
+      background: #ffcc00;
+      color: #000;
+    }
+
+  </style>
+</head>
+<body>
+
+  <header>🎬 Turske Serije</header>
+
+  <div id="series-page"></div>
+  <div class="pagination" id="pagination"></div>
+
+  <div id="episodes-page" style="display:none;">
+    <span class="back" onclick="goBack()">← Nazad</span>
+    <h2 id="series-title" style="text-align:center;color:#ffcc00;"></h2>
+    <div id="episodes" style="text-align:center;"></div>
+
+    <div class="video-container" id="player"></div>
+    <div style="text-align:center;">
+      <button id="fullscreenBtn">Fullscreen</button>
+    </div>
+  </div>
+
+  <script>
+    // 🔸 Sve tvoje serije (dodaj redom)
+    const seriesList = [
+      {key:'s1', title:'Gospođa Fazilet i njene kćeri', img:'https://image.tmdb.org/t/p/w600_and_h900_bestv2/hJe1m8eKqb14xE0ers6dAZm1QrS.jpg', 
+        episodes:[
+          {num:1,url:'http://aes1.alphatx.me:80/series/1d5d10bbc8/597f09cf1152/1825207.mkv'},
+          {num:2,url:'http://aes1.alphatx.me:80/series/1d5d10bbc8/597f09cf1152/1825207.mkv'}
+        ]},
+      {key:'s2', title:'Yalı Çapkını', img:'https://image.tmdb.org/t/p/w600_and_h900_bestv2/oEzRpYdkULJjv8kN2740CbFc13d.jpg', 
+        episodes:[
+          {num:1,url:'http://aes1.alphatx.me:80/series/1d5d10bbc8/597f09cf1152/1825207.mkv'}
+        ]},
+      {key:'s3', title:'Yunus Emre', img:'https://image.tmdb.org/t/p/w600_and_h900_bestv2/3MGWHmUR0ezgQS5FQbjydG2nfLC.jpg',
+        episodes:[
+          {num:1,url:'http://aes1.alphatx.me:80/series/1d5d10bbc8/597f09cf1152/1825207.mkv'}
+        ]},
+      {key:'s4', title:'Još jedna serija', img:'https://image.tmdb.org/t/p/w600_and_h900_bestv2/xG5d8gY5Xxx.jpg',
+        episodes:[
+          {num:1,url:'http://aes1.alphatx.me:80/series/1d5d10bbc8/597f09cf1152/1825207.mkv'}
+        ]}
+    ];
+
+    const perPage = 12; // 2 reda po 6
+    let currentPage = 1;
+
+    function showSeries() {
+      const start = (currentPage - 1) * perPage;
+      const end = start + perPage;
+      const visible = seriesList.slice(start, end);
+
+      const container = document.getElementById('series-page');
+      container.innerHTML = '<div class="grid">' +
+        visible.map(s => `
+          <div class="item" onclick="openSeries('${s.key}')">
+            <img src="${s.img}" alt="${s.title}">
+            <p>${s.title}</p>
+          </div>`).join('') +
+        '</div>';
+
+      const totalPages = Math.ceil(seriesList.length / perPage);
+      const pagination = document.getElementById('pagination');
+      pagination.innerHTML = '';
+      for (let i = 1; i <= totalPages; i++) {
+        pagination.innerHTML += `<button onclick="goToPage(${i})">${i}</button>`;
+      }
+    }
+
+    function goToPage(p) {
+      currentPage = p;
+      showSeries();
+    }
+
+    function openSeries(key) {
+      const s = seriesList.find(x => x.key === key);
+      document.getElementById("series-page").style.display = "none";
+      document.getElementById("pagination").style.display = "none";
+      document.getElementById("episodes-page").style.display = "block";
+      document.getElementById("series-title").innerText = s.title;
+      const epDiv = document.getElementById("episodes");
+      epDiv.innerHTML = "";
+      s.episodes.forEach(ep => {
+        const btn = document.createElement("button");
+        btn.className = "episode-btn";
+        btn.textContent = `Epizoda ${ep.num}`;
+        btn.onclick = () => playVideo(ep.url);
+        epDiv.appendChild(btn);
+      });
+    }
+
+    function goBack() {
+      document.getElementById("episodes-page").style.display = "none";
+      document.getElementById("series-page").style.display = "block";
+      document.getElementById("pagination").style.display = "block";
+      document.getElementById("player").innerHTML = "";
+    }
+
+    function playVideo(url) {
+      const player = document.getElementById("player");
+      player.innerHTML = `
+        <video controls autoplay id="videoPlayer">
+          <source src="${url}" type="video/mp4">
+          Vaš preglednik ne podržava video tag.
+        </video>
+        <img src="LOGO RTE 1.png" alt="RTE Logo" class="logo">
+      `;
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    document.getElementById("fullscreenBtn").addEventListener("click", () => {
+      const videoContainer = document.querySelector(".video-container");
+      if (videoContainer.requestFullscreen) videoContainer.requestFullscreen();
+      else if (videoContainer.webkitRequestFullscreen) videoContainer.webkitRequestFullscreen();
+      else if (videoContainer.msRequestFullscreen) videoContainer.msRequestFullscreen();
+    });
+
+    showSeries();
+  </script>
+
+</body>
+</html>
